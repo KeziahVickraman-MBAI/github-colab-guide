@@ -98,6 +98,7 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .diff .ln span{padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
 .diff .ln .n{color:var(--muted);text-align:right}
 .diff .add{background:#dafbe1}.diff .add .n{background:#ccffd8}
+.diff .del{background:#ffebe9}.diff .del .n{background:#ffd7d5}
 .diff .hunk{background:#ddf4ff;color:var(--muted)}
 .plus{position:absolute;left:36px;top:1px;width:18px;height:18px;border-radius:4px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px;line-height:1;z-index:2}
 .review-pop{position:absolute;right:0;top:34px;width:min(330px,100%);z-index:6;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(66,74,83,.25);padding:12px;font-size:13px}
@@ -218,6 +219,18 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .who.you{background:#ddf4ff;color:var(--blue)}.who.maint{background:#fbefff;color:var(--purple)}
 .say-this{display:inline-block;background:#0d1117;color:#e6edf3;border-radius:6px;padding:3px 8px;font-family:-apple-system,Segoe UI,sans-serif;font-size:13px}
 .sheet .under{color:var(--muted);font-size:11px;margin-top:2px;font-family:ui-monospace,Menlo,monospace}
+.examples{margin-top:12px;background:var(--card);border:1px solid var(--border);border-top:3px solid var(--amber);border-radius:10px;padding:12px 14px}
+.examples h5{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ex{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}
+.ex:first-of-type{border-top:0}
+.ex span{background:#0d1117;color:#e6edf3;border-radius:6px;padding:3px 8px;font-size:13px}
+.examples .copy{background:#f6f8fa;color:var(--text);border-color:var(--border)}
+.m.prev{color:#7d7a72;font-size:12px;margin-bottom:4px}
+.m.sep{display:flex;align-items:center;gap:8px;color:#d9774a;font-size:11px;margin:12px 0}
+.m.sep::before,.m.sep::after{content:"";flex:1;height:1px;background:#4a4843}
+.sugg{padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sugg .sl{color:#a8a49a;font-size:11px;width:100%}
+.sugg .sg{border-radius:14px;padding:3px 10px;text-align:left;font-size:11px}
 </style>
 </head>
 <body>
@@ -284,7 +297,7 @@ var STEPS = [
     {t:"say",x:"Done. You're now on "+BR+"."},
     {t:"you",x:"Which branch am I on?"},
     {t:"say",x:"You're on "+BR+", not main. Safe to make changes."},
-    {t:"note",x:"Naming tip: feature/<your-name>-<what-you-change>"}
+    {t:"note",x:"Naming tip: feature/<your-name>-<what-you-change>. You only create this once. After that, keep reusing the same branch."}
    ]},
  { n:"Make a change", who:"You",
    what:"You describe the change in plain English and Claude edits the file. Here it adds your name to CONTRIBUTORS.md.",
@@ -330,7 +343,7 @@ var STEPS = [
     {t:"act",x:"Uploading "+BR},
     {t:"out",x:"<span class='g'>✓</span> New branch "+BR+" is on GitHub"},
     {t:"say",x:"Pushed. Let the maintainer know your branch is ready. They'll take it from here."},
-    {t:"note",x:"Do not open a pull request or merge. The maintainer does that."}
+    {t:"note",x:"Do not open a pull request or merge. The maintainer does that. Later changes: commit and push to this same branch, then tell the maintainer."}
    ]},
  { n:"Maintainer opens a pull request", who:"Maintainer",
    what:"A pull request (PR) asks the team to review your branch and merge it into main.",
@@ -359,30 +372,78 @@ var STEPS = [
     {t:"say",x:"I'd update the file, commit, and push to the same branch. The pull request updates by itself."}
    ]},
  { n:"Maintainer merges into main", who:"Maintainer",
-   what:"Merging combines your branch into main, so your change goes live. Then the finished branch is deleted.",
-   why:"Your work is now part of the official project, and deleting old branches keeps the repo tidy.",
-   mistake:"Merging before approval. Wait for the green light.",
+   what:"Merging combines your branch into main, so your change goes live. The branch is kept so the contributor can reuse it.",
+   why:"Your work is now part of the official project, and the contributor can keep working on the same branch.",
+   mistake:"Clicking Delete branch after merging. Leave it so your teammate can keep pushing to it.",
    gh:[
     {page:"pr", approved:true, hl:"merge", tip:"Approved and ready. The maintainer clicks <b>Merge pull request</b>."},
     {page:"pr", approved:true, confirm:true, hl:"confirm", tip:"GitHub asks once more. Click <b>Confirm merge</b>."},
-    {page:"pr", merged:true, hl:"delete", tip:"Merged! Click <b>Delete branch</b> to clean up."}
+    {page:"pr", merged:true, hl:"delete", tip:"Merged! <b>Don't</b> click Delete branch. Leave it so your teammate can keep using it."}
    ],
    term:[
     {t:"note",x:"Still the maintainer's job. You can check progress by asking:"},
     {t:"you",x:"Has my pull request been merged yet?"},
     {t:"say",x:"Yes. Pull request #12 \"Add my name to contributors\" was merged into main."}
    ]},
- { n:"Sync back to main", who:"You",
-   what:"After the merge, you ask Claude to switch back to main and download the merged result.",
-   why:"Your computer now matches GitHub, and you're ready to start the next change.",
-   mistake:"Starting your next change from an old main. Always update first.",
-   gh:[{page:"repo", merged:true, hl:"commit", tip:"main now includes your change, and your commit is the newest one."}],
+ { n:"Update your branch with main", who:"You",
+   what:"After a merge, you ask Claude to bring the latest main into your branch. Then you keep working on the same branch.",
+   why:"Your branch catches up with what was merged, so your next change won't clash with main.",
+   mistake:"Making new changes on a branch that's behind main. Always update it first.",
+   gh:[{page:"repo", merged:true, hl:"commit", tip:"main now includes your change. Your branch needs to catch up to it."}],
    term:[
-    {t:"you",x:"Switch back to main and get the latest changes"},
-    {t:"act",x:"Updating main"},
-    {t:"out",x:"CONTRIBUTORS.md | 1 +\n<span class='g'>Fast-forward</span>"},
-    {t:"you",x:"Delete my old branch "+BR},
-    {t:"say",x:"Done. You're on an up-to-date main. For your next change, start again at step 3."}
+    {t:"you",x:"Update my branch with the latest changes from main"},
+    {t:"act",x:"Updating "+BR+" with main"},
+    {t:"out",x:"CONTRIBUTORS.md | 1 +\n<span class='g'>✓ Branch is up to date with main</span>"},
+    {t:"say",x:"Done. You're still on "+BR+" and it now has everything that's in main."},
+    {t:"note",x:"For the next change: make it, commit it, push it, then tell the maintainer to open a new pull request. Repeat from step 12."}
+   ]},
+ { n:"Keep going: make your next change", who:"You",
+   what:"On the same branch, you ask Claude for a new feature (here, a dark mode button), then commit and push it. Repeat as often as you like.",
+   why:"No need for a new branch each time. Your branch just keeps growing, and the maintainer merges it again when ready.",
+   mistake:"Forgetting to update the branch first (step 11). Do that before every new round of changes.",
+   gh:[
+    {page:"files", second:true, hl:"plus", tip:"<b>Example next change:</b> a new feature. The green lines are everything Claude added to index.html."},
+    {page:"repo", pushed:true, branchOpen:true, hl:"newbranch", tip:"Same branch as before. Each push adds your new commits to it."}
+   ],
+   examples:["Add a dark mode toggle button to index.html","Add a footer with our team email to index.html","Add a Meet the team section to index.html","Add a counter showing how many contributors we have"],
+   term:[
+    {t:"prev",x:"> Push my branch to GitHub"},
+    {t:"prev",x:"● Pushed. Your first change is on GitHub."},
+    {t:"sep",x:"Same chat. Now ask for your next change:"},
+    {t:"you",x:"Add a dark mode toggle button to index.html"},
+    {t:"act",x:"Editing index.html"},
+    {t:"out",x:"index.html  <span class='g'>+5 lines</span>\n<span class='g'>+ body.dark { background:#111; color:#eee }</span>\n<span class='g'>+ &lt;button id=\"theme\"&gt;🌙 Dark mode&lt;/button&gt;</span>\n<span class='g'>+ theme.onclick = () =&gt; document.body.classList.toggle('dark')</span>"},
+    {t:"say",x:"Done. I added a 🌙 Dark mode button next to the page title. Clicking it switches the page between light and dark."},
+    {t:"you",x:"Commit my changes with the message \"Add dark mode toggle\" and push my branch to GitHub"},
+    {t:"act",x:"Saving and uploading "+BR},
+    {t:"out",x:"<span class='g'>✓</span> Committed and pushed to "+BR},
+    {t:"say",x:"Pushed. Let the maintainer know there's a new change ready to merge."}
+   ]},
+ { n:"Maintainer merges the new changes", who:"Maintainer",
+   what:"The maintainer opens a new pull request from the same branch, checks it, and merges it into main again.",
+   why:"The new work goes live. The branch stays, so the contributor can keep adding.",
+   mistake:"Squash and merge. It makes the reused branch conflict next time. Use Merge commit.",
+   gh:[
+    {page:"repo", pushed:true, banner:true, hl:"banner", tip:"New pushes on the same branch bring the banner back. Click <b>Compare &amp; pull request</b> again."},
+    {page:"pr", second:true, approved:true, hl:"merge", tip:"Review it, then click <b>Merge pull request</b> and confirm, same as before."},
+    {page:"pr", second:true, merged:true, hl:"delete", tip:"Merged again! Still <b>don't</b> delete the branch."}
+   ],
+   term:[
+    {t:"note",x:"The maintainer does this on GitHub. You can check by asking:"},
+    {t:"you",x:"Has my latest change been merged yet?"},
+    {t:"say",x:"Yes. Pull request #13 \"Add dark mode toggle\" was merged into main."}
+   ]},
+ { n:"Update your branch again", who:"You",
+   what:"After every merge, you ask Claude to bring the latest main into your branch. That's the loop: update, change, push, merge, repeat.",
+   why:"Your branch stays in sync with main, so it never gets stale or conflicts.",
+   mistake:"Skipping the update and starting new changes on an out-of-date branch.",
+   gh:[{page:"repo", second:true, merged:true, hl:"commit", tip:"main now has your dark mode feature. Your branch needs to catch up again."}],
+   term:[
+    {t:"you",x:"Update my branch with the latest changes from main"},
+    {t:"act",x:"Updating "+BR+" with main"},
+    {t:"out",x:"index.html | 5 +\n<span class='g'>✓ Branch is up to date with main</span>"},
+    {t:"say",x:"All caught up. Ready for your next change."},
+    {t:"note",x:"The loop: update branch → make change → commit and push → maintainer merges → repeat."}
    ]}
 ];
 
@@ -397,7 +458,8 @@ var CHEAT = [
  ["Save it","Commit my changes with the message \"Add my name to contributors\"","git add . + git commit"],
  ["Send it to GitHub","Push my branch to GitHub","git push -u origin"],
  ["Check on the PR","Has my pull request been merged yet?","(maintainer opens + merges the PR)"],
- ["Sync after merge","Switch back to main and get the latest changes","git checkout main && git pull"]
+ ["After a merge","Update my branch with the latest changes from main","git merge main (or pull)"],
+ ["Next change, same branch","Add <your next change>, then commit and push it","edit + commit + push"]
 ];
 
 
@@ -441,8 +503,10 @@ function repoPage(f){
   var nbranches = f.pushed?2:1;
   var bn = f.banner?'<div class="banner"><span><b>'+BR+'</b> had recent pushes 1 minute ago</span><button class="btn green" data-id="banner">Compare &amp; pull request</button></div>':'';
   var note = f.note?'<div class="localnote">ⓘ '+f.note+'</div>':'';
-  var commitMsg = f.merged?"Add my name to contributors (#12)":"Update README with setup steps";
-  var contribMsg = f.merged?"Add my name to contributors (#12)":"Add Sam and Alex";
+  var mm = f.second?"Add dark mode toggle (#13)":"Add my name to contributors (#12)";
+  var commitMsg = f.merged?mm:"Update README with setup steps";
+  var contribMsg = (f.merged&&!f.second)?mm:(f.merged?"Add my name to contributors (#12)":"Add Sam and Alex");
+  var indexMsg = (f.merged&&f.second)?mm:"Initial commit";
   var when = f.merged?"just now":"3 days ago";
   return nav()+head("code",f.merged?"":"")+
    '<div class="gh-body">'+bn+note+
@@ -457,7 +521,7 @@ function repoPage(f){
      '<div class="row"><a>📁 docs</a><span class="msg">Add onboarding notes</span><span class="when">2 weeks ago</span></div>'+
      '<div class="row"><a>📄 README.md</a><span class="msg">Update README with setup steps</span><span class="when">3 days ago</span></div>'+
      '<div class="row" data-id="contrib"><a>📄 CONTRIBUTORS.md</a><span class="msg">'+contribMsg+'</span><span class="when">'+when+'</span></div>'+
-     '<div class="row"><a>📄 index.html</a><span class="msg">Initial commit</span><span class="when">1 month ago</span></div>'+
+     '<div class="row"><a>📄 index.html</a><span class="msg">'+indexMsg+'</span><span class="when">'+((f.merged&&f.second)?"just now":"1 month ago")+'</span></div>'+
    '</div>'+
    '<div class="readme"><h3>welcome-project</h3><span class="muted">A tiny practice repo for learning the GitHub flow.</span></div>'+
    '</div>';
@@ -477,6 +541,7 @@ function prTabs(active){
    '<div class="tab'+(active==="files"?' on':'')+'" data-id="filestab">Files changed <span class="count">1</span></div></div>';
 }
 function prPage(f){
+  var T=f.second?'Add dark mode toggle':'Add my name to contributors', N=f.second?'13':'12', D=f.second?'What: adds a Dark mode button to the page<br>Why: easier on the eyes at night':'What: adds Jamie Lee to CONTRIBUTORS.md<br>Why: joining the team!';
   var st=f.merged?'<span class="state merged">⇄ Merged</span>':'<span class="state">⇄ Open</span>';
   var review = f.approved?'<div class="mrow"><span class="ok">✓ 1 approving review</span> <span class="muted">by Sam Rivera</span></div>':'<div class="mrow"><span class="muted">Review required</span></div>';
   var box;
@@ -484,36 +549,46 @@ function prPage(f){
     box='<div class="mergebox"><div class="mrow" style="background:#fbf0ff"><b style="color:var(--purple)">Pull request successfully merged and closed</b></div>'+
         '<div class="mrow"><span class="muted">You can safely delete this branch now.</span><button class="btn red" data-id="delete">Delete branch</button></div></div>';
   } else if(f.confirm){
-    box='<div class="mergebox">'+review+'<div class="mrow" style="display:block"><div class="input" style="margin-bottom:8px">Merge pull request #12 from '+BR+'</div>'+
+    box='<div class="mergebox">'+review+'<div class="mrow" style="display:block"><div class="input" style="margin-bottom:8px">Merge pull request #'+N+' from '+BR+'</div>'+
         '<button class="btn green" data-id="confirm">Confirm merge</button> <button class="btn">Cancel</button></div></div>';
   } else {
     box='<div class="mergebox">'+review+'<div class="mrow"><span class="ok">✓ No conflicts with base branch</span></div>'+
         '<div class="mrow"><button class="btn green" data-id="merge">Merge pull request ▾</button></div></div>';
   }
   return nav()+head("pr","1")+
-   '<div class="gh-body"><h2 class="pr-title">Add my name to contributors <b>#12</b></h2>'+
+   '<div class="gh-body"><h2 class="pr-title">'+T+' <b>#'+N+'</b></h2>'+
    '<div class="prmeta">'+st+'<span><b>jamie-lee</b> wants to merge 1 commit into <b>main</b> from <b>'+BR+'</b></span></div>'+
    prTabs("conv")+
-   '<div class="comment"><div class="ch"><b>jamie-lee</b> commented just now</div><div class="cb">What: adds Jamie Lee to CONTRIBUTORS.md<br>Why: joining the team!</div></div>'+
+   '<div class="comment"><div class="ch"><b>jamie-lee</b> commented just now</div><div class="cb">'+D+'</div></div>'+
    box+'</div>';
 }
 function filesPage(f){
+  var T=f.second?'Add dark mode toggle':'Add my name to contributors', N=f.second?'13':'12';
   var pop = f.review?'<div class="review-pop"><h4>Finish your review</h4><div class="input" style="margin-bottom:8px">Looks good. Thanks Jamie!</div>'+
     '<div class="radio"><i></i><div><b>Comment</b><small>Feedback without approval</small></div></div>'+
     '<div class="radio sel" data-id="approve"><i></i><div><b>Approve</b><small>Approve merging these changes</small></div></div>'+
     '<div class="radio"><i></i><div><b>Request changes</b><small>Must be fixed before merging</small></div></div>'+
     '<div style="margin-top:8px"><button class="btn green sm">Submit review</button></div></div>':'';
+  function ln(cls,o,n,t,plus){return '<div class="ln '+cls+'"><span class="n">'+o+'</span><span class="n">'+n+'</span><span>'+esc(t)+'</span>'+(plus?'<span class="plus" data-id="plus">+</span>':'')+'</div>'}
+  var file, hunk, lines, stats;
+  if(f.second){
+    file="index.html"; hunk="@@ -8,6 +8,12 @@"; stats='<b class="ok">5 additions</b>';
+    lines=ln("","8","8","  </style>")+ln("add","","9","  body.dark { background:#111; color:#eee }")+
+      ln("","9","10","</head>")+ln("","10","11","<body>")+
+      ln("add","","12",'  <button id="theme">🌙 Dark mode</button>',true)+
+      ln("","11","13","  <h1>Welcome to the team</h1>")+
+      ln("add","","14","<script>")+ln("add","","15","  theme.onclick = () => document.body.classList.toggle('dark')")+ln("add","","16","<\/script>");
+  } else {
+    file="CONTRIBUTORS.md"; hunk="@@ -1,3 +1,4 @@"; stats='<b class="ok">1 addition</b>';
+    lines=ln("","1","1","- Sam Rivera")+ln("","2","2","- Alex Chen")+ln("add","","3","- Jamie Lee",true);
+  }
   return nav()+head("pr","1")+
-   '<div class="gh-body"><h2 class="pr-title">Add my name to contributors <b>#12</b></h2>'+
+   '<div class="gh-body"><h2 class="pr-title">'+T+' <b>#'+N+'</b></h2>'+
    prTabs("files")+
-   '<div class="toolbar"><span class="muted">Showing <b>1 changed file</b> with <b class="ok">1 addition</b></span><span style="flex:1"></span>'+
+   '<div class="toolbar"><span class="muted">Showing <b>1 changed file</b> with '+stats+'</span><span style="flex:1"></span>'+
    '<button class="btn green" data-id="reviewbtn">Review changes ▾</button>'+pop+'</div>'+
-   '<div class="diff"><div class="dh">CONTRIBUTORS.md</div>'+
-   '<div class="ln hunk"><span class="n"></span><span class="n"></span><span>@@ -1,3 +1,4 @@</span></div>'+
-   '<div class="ln"><span class="n">1</span><span class="n">1</span><span>- Sam Rivera</span></div>'+
-   '<div class="ln"><span class="n">2</span><span class="n">2</span><span>- Alex Chen</span></div>'+
-   '<div class="ln add"><span class="n"></span><span class="n">3</span><span>+- Jamie Lee</span><span class="plus" data-id="plus">+</span></div>'+
-   '</div></div>';
+   '<div class="diff"><div class="dh">'+file+'</div>'+
+   '<div class="ln hunk"><span class="n"></span><span class="n"></span><span>'+hunk+'</span></div>'+lines+'</div></div>';
 }
 function renderGH(f){
   switch(f.page){
@@ -528,7 +603,7 @@ function renderGH(f){
 /* ===================================================================
    terminal
    =================================================================== */
-function branchFor(i){ return i===0?"":(i>=2&&i<=9?BR:"main"); }
+function branchFor(i){ return i===0?"":(i===1?"main":BR); }
 function renderTerm(lines){
   var out="", d=0, i=0, delay=function(){return ' style="animation-delay:'+((d++)*130)+'ms"'};
   while(i<lines.length){
@@ -541,6 +616,10 @@ function renderTerm(lines){
       out+='<div class="m tool"'+delay()+'><div class="thead"><span class="tic">✓</span><b>'+esc(l.x)+'</b><span class="chev">⌄</span></div>'+body+'</div>';
     } else if(l.t==="out"){
       out+='<div class="m tool"'+delay()+'><div class="tbody">'+l.x+'</div></div>';
+    } else if(l.t==="prev"){
+      out+='<div class="m prev"'+delay()+'>'+esc(l.x)+'</div>';
+    } else if(l.t==="sep"){
+      out+='<div class="m sep"'+delay()+'><span>'+esc(l.x)+'</span></div>';
     } else if(l.t==="note"){
       out+='<div class="m info"'+delay()+'>ⓘ '+esc(l.x)+'</div>';
     } else {
@@ -560,6 +639,7 @@ function renderApp(s){
    '<div class="chat"><div class="chathead"><b>Add my name to contributors</b>'+
      '<span class="chips"><span class="chip">📁 welcome-project</span>'+(br?'<span class="chip">⎇ '+esc(br)+'</span>':'')+'</span></div>'+
    '<div class="thread">'+renderTerm(s.term)+'</div>'+
+   (s.examples?'<div class="sugg"><span class="sl">Try an example new feature:</span>'+s.examples.map(function(x){return '<button class="copy sg" data-copy="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>':'')+
    '<div class="composer"><div class="ctl">Reply to Claude…</div><div class="crow"><span class="chip">＋</span><span class="chip">✎ Ask permissions</span><span style="flex:1"></span><span class="chip">Sonnet</span><span class="send">↑</span></div></div>'+
    '</div></div></div>';
 }
@@ -621,7 +701,8 @@ function renderStep(){
     '<div class="icard what"><h5>What this does</h5><p>'+s.what+'</p></div>'+
     '<div class="icard why"><h5>Why it matters</h5><p>'+s.why+'</p></div>'+
     '<div class="icard mistake"><h5>⚠ Common mistake</h5><p>'+s.mistake+'</p></div>'+
-   '</div>';
+   '</div>'+
+   '';
   $("#main").innerHTML=html;
   var fb=$("#frameBtn");
   if(fb) fb.addEventListener("click",function(){frame=(frame+1)%s.gh.length;renderStep()});
@@ -633,7 +714,7 @@ function renderFinal(){
   CHEAT.forEach(function(c,i){rows+='<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+'<br><span class="say-this">&gt; '+esc(c[1])+'</span><button class="copy" data-copy="'+esc(c[1])+'">Copy</button><div class="under">Claude runs: '+esc(c[2])+'</div></td></tr>'});
   $("#main").innerHTML='<h2 class="steptitle"><span>🎉</span> You finished the loop</h2>'+
    '<div class="final"><section class="sheet"><h2>Cheat sheet: what to say to Claude</h2><table>'+rows+'</table>'+
-   '<p class="muted" style="margin:12px 0 0">The loop: <b>update → branch → change → check → commit → push</b>, then the maintainer does <b>PR → review → merge</b>, then you <b>update main</b></p></section>'+
+   '<p class="muted" style="margin:12px 0 0">The loop: <b>update → branch → change → check → commit → push</b>, then the maintainer does <b>PR → review → merge</b>, then you <b>update your branch with main</b> and repeat</p></section>'+
    '</div>';
 }
 
