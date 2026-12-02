@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Collaboration Guide</title>
+<style>
+:root{
+  --bg:#f6f8fa; --card:#fff; --border:#d0d7de; --text:#1f2328; --muted:#656d76;
+  --blue:#0969da; --green:#1a7f37; --greenbtn:#2da44e; --purple:#8250df; --red:#cf222e; --amber:#9a6700;
+  --term:#0d1117; --term2:#161b22; --termtext:#e6edf3; --termmuted:#8b949e;
+  --hl:#fb8500;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+button{font:inherit;cursor:pointer}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* ---------- top bar ---------- */
+.top{background:var(--card);border-bottom:1px solid var(--border);padding:14px 20px 12px;position:sticky;top:0;z-index:50}
+.top h1{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
+.top h1 small{font-weight:400;color:var(--muted);font-size:13px}
+.progress{display:flex;align-items:center;gap:0;overflow-x:auto;padding:4px 2px}
+.dot{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--border);background:#fff;color:var(--muted);font-weight:600;font-size:13px;display:grid;place-items:center;transition:.2s}
+.dot.done{background:var(--greenbtn);border-color:var(--greenbtn);color:#fff}
+.dot.cur{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px rgba(9,105,218,.15)}
+.seg{flex:1 0 10px;min-width:10px;height:3px;background:var(--border)}
+.seg.done{background:var(--greenbtn)}
+.stepname{margin-top:8px;font-size:13px;color:var(--muted)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 110px}
+.panels{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}
+.panel-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.frame-btn{border:1px solid var(--border);background:#fff;border-radius:6px;padding:2px 10px;font-size:12px;color:var(--blue);text-transform:none;letter-spacing:0;font-weight:600}
+.frame-btn:hover{background:#f3f4f6}
+
+/* ---------- GitHub mockup ---------- */
+.gh{position:relative;background:#fff;border:1px solid var(--border);border-radius:10px;min-height:470px;box-shadow:0 1px 3px rgba(31,35,40,.08)}
+.gh-inner{border-radius:10px;overflow:hidden;padding-bottom:90px}
+.gh-nav{background:#24292f;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:13px}
+.logo{width:22px;height:22px;border-radius:50%;background:#fff;display:inline-block}
+.gh-nav .search{flex:1;max-width:220px;border:1px solid #57606a;border-radius:6px;padding:3px 8px;color:#afb8c1;font-size:12px}
+.avatar{margin-left:auto;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#f78166,#bc8cff)}
+.gh-head{padding:14px 16px 0;background:var(--bg);border-bottom:1px solid var(--border)}
+.repo-title{font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.repo-title a{color:var(--blue);text-decoration:none}
+.badge{border:1px solid var(--border);border-radius:20px;padding:0 8px;font-size:12px;color:var(--muted);font-weight:500}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tab{padding:8px 12px;font-size:13px;color:var(--text);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tab.on{border-color:#fd8c73;font-weight:600}
+.count{background:#afb8c133;border-radius:20px;padding:0 6px;font-size:12px}
+.gh-body{padding:14px 16px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;position:relative}
+.btn{border:1px solid var(--border);background:#f6f8fa;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--text);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn.green{background:var(--greenbtn);border-color:rgba(31,35,40,.15);color:#fff}
+.btn.purple{background:var(--purple);color:#fff;border-color:transparent}
+.btn.red{color:var(--red)}
+.btn.sm{padding:2px 10px;font-size:12px}
+.muted{color:var(--muted);font-size:13px}
+.menu{position:absolute;top:34px;left:0;z-index:5;width:260px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(66,74,83,.25);padding:8px 0;font-size:13px}
+.menu.right{left:auto;right:0}
+.menu h4{margin:0;padding:4px 12px 8px;font-size:12px;border-bottom:1px solid var(--border)}
+.menu .it{padding:6px 12px;display:flex;gap:8px;align-items:center}
+.menu .it.sel{background:#ddf4ff}
+.menu .it .chk{width:14px;color:var(--text)}
+.menu .url{margin:8px 12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font-size:12px;word-break:break-all}
+.banner{border:1px solid #d4a72c66;background:#fff8c5;border-radius:6px;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+.localnote{border:1px dashed var(--border);background:#f6f8fa;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.files{border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:13px}
+.files .row{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 80px;gap:10px;padding:8px 12px;border-top:1px solid var(--border);align-items:center}
+.files .row:first-child{border-top:0}
+.files .row.head{background:#f6f8fa;font-weight:600}
+.files .row .msg{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.files .row .when{color:var(--muted);text-align:right}
+.files .row a{color:var(--text)}
+.readme{margin-top:14px;border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:13px}
+.readme h3{margin:0 0 4px;font-size:14px}
+.pr-title{font-size:22px;margin:0 0 6px;font-weight:400}
+.pr-title b{color:var(--muted);font-weight:300}
+.state{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:3px 12px;color:#fff;font-weight:600;font-size:13px;background:var(--greenbtn)}
+.state.merged{background:var(--purple)}
+.prmeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:13px;color:var(--muted)}
+.comment{border:1px solid var(--border);border-radius:6px;margin:10px 0;font-size:13px;overflow:hidden}
+.comment .ch{background:#f6f8fa;padding:6px 12px;border-bottom:1px solid var(--border);color:var(--muted)}
+.comment .cb{padding:10px 12px}
+.mergebox{border:1px solid var(--border);border-radius:6px;margin-top:12px;font-size:13px;overflow:hidden}
+.mergebox .mrow{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mergebox .mrow:first-child{border-top:0}
+.ok{color:var(--green);font-weight:600}
+.form label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.input{border:1px solid var(--border);border-radius:6px;padding:6px 10px;background:#f6f8fa;font-size:13px;min-height:32px}
+.input.area{min-height:80px;white-space:pre-line}
+.diff{border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:12px;margin-top:8px}
+.diff .dh{background:#f6f8fa;padding:6px 12px;border-bottom:1px solid var(--border);font-weight:600}
+.diff .ln{display:grid;grid-template-columns:36px 36px 1fr;position:relative}
+.diff .ln span{padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.diff .ln .n{color:var(--muted);text-align:right}
+.diff .add{background:#dafbe1}.diff .add .n{background:#ccffd8}
+.diff .hunk{background:#ddf4ff;color:var(--muted)}
+.plus{position:absolute;left:36px;top:1px;width:18px;height:18px;border-radius:4px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px;line-height:1;z-index:2}
+.review-pop{position:absolute;right:0;top:34px;width:min(330px,100%);z-index:6;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(66,74,83,.25);padding:12px;font-size:13px}
+.review-pop h4{margin:0 0 8px}
+.radio{display:flex;gap:8px;padding:6px;border-radius:6px;align-items:flex-start}
+.radio.sel{background:#ddf4ff}
+.radio small{display:block;color:var(--muted)}
+.radio i{width:14px;height:14px;border:1.5px solid var(--muted);border-radius:50%;margin-top:3px;flex:none;position:relative}
+.radio.sel i{border-color:var(--blue)}
+.radio.sel i::after{content:"";position:absolute;inset:2px;background:var(--blue);border-radius:50%}
+
+/* highlight */
+.hl{outline:3px solid var(--hl);outline-offset:3px;border-radius:6px;animation:pulse 1.4s ease-in-out infinite;position:relative;z-index:4}
+@keyframes pulse{0%,100%{outline-color:var(--hl);box-shadow:0 0 0 0 rgba(251,133,0,.55)}50%{outline-color:#ffb703;box-shadow:0 0 0 10px rgba(251,133,0,0)}}
+.tip{position:absolute;z-index:20;max-width:270px;background:#1f2328;color:#fff;font-size:13px;padding:9px 12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;opacity:0;transition:opacity .25s}
+.tip.show{opacity:1}
+.tip::before{content:"";position:absolute;left:var(--cx,20px);width:10px;height:10px;background:#1f2328;transform:rotate(45deg)}
+.tip.below::before{top:-5px}.tip.above::before{bottom:-5px}
+.tip b{color:#ffb703}
+
+/* ---------- terminal ---------- */
+.term{background:#262624;border-radius:10px;border:1px solid #3a3a37;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.2);min-height:470px;display:flex;flex-direction:column;color:#ece9e1;font-size:13px}
+.term-bar{background:#1f1e1d;padding:8px 12px;display:flex;gap:6px;align-items:center;border-bottom:1px solid #3a3a37}
+.term-bar i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.term-bar>span:first-of-type{margin-left:10px;color:#a8a49a;font-size:12px}
+.tabs2{margin-left:auto;display:flex;gap:2px;background:#2e2d2b;border-radius:8px;padding:2px}
+.tabs2 b{font-weight:500;font-size:11px;color:#a8a49a;padding:2px 10px;border-radius:6px}
+.tabs2 b.on{background:#3d3c39;color:#ece9e1}
+.app{display:grid;grid-template-columns:150px 1fr;flex:1;min-height:0}
+.side{background:#1f1e1d;border-right:1px solid #3a3a37;padding:10px 8px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.newsess{padding:6px 8px;border-radius:6px;color:#d9774a;font-weight:600;margin-bottom:8px}
+.sidelbl{color:#7d7a72;font-size:11px;padding:4px 8px}
+.sess{padding:6px 8px;border-radius:6px;color:#a8a49a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess.on{background:#2e2d2b;color:#ece9e1}
+.sidefoot{margin-top:auto;display:flex;align-items:center;gap:6px;color:#a8a49a;padding:6px 8px}
+.avatar2{width:20px;height:20px;border-radius:50%;background:#d9774a;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600}
+.chat{display:flex;flex-direction:column;min-width:0}
+.chathead{padding:10px 14px;border-bottom:1px solid #3a3a37;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#2e2d2b;border:1px solid #3a3a37;border-radius:6px;padding:2px 8px;font-size:11px;color:#c9c5ba;white-space:nowrap}
+.thread{padding:14px;flex:1;overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.m{margin:0 0 12px;animation:in .35s both}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.m.user{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bubble{background:#3a3835;border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:92%;word-break:break-word}
+.m.claude{display:flex;gap:8px;align-items:flex-start}
+.av{color:#d9774a;font-size:16px;line-height:1.2}
+.ctext{flex:1;line-height:1.5}
+.m.tool{border:1px solid #3a3a37;border-radius:8px;background:#2b2a28;overflow:hidden}
+.thead{padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:12px}
+.thead b{font-weight:500;flex:1}
+.tic{color:#7ee787}.chev{color:#7d7a72}
+.tbody{padding:6px 10px 8px;border-top:1px solid #3a3a37;color:#a8a49a;font-size:12px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace}
+.tbody .g{color:#7ee787}.tbody .r{color:#ff7b72}
+.m.info{background:#2b2a28;border:1px dashed #4a4843;border-radius:8px;padding:6px 10px;color:#c9c5ba;font-size:12px}
+.copy{flex:none;border:1px solid #4a4843;background:#2e2d2b;color:#c9c5ba;border-radius:6px;padding:2px 9px;font-size:11px;font-family:-apple-system,Segoe UI,sans-serif}
+.copy:hover{background:#3a3835}
+.copy.ok{color:#7ee787;border-color:#3fb950}
+.composer{margin:0 12px 12px;border:1px solid #4a4843;border-radius:12px;background:#2e2d2b;padding:10px}
+.ctl{color:#7d7a72;margin-bottom:10px}
+.crow{display:flex;gap:6px;align-items:center}
+.send{width:24px;height:24px;border-radius:6px;background:#d9774a;color:#fff;display:grid;place-items:center;font-weight:700}
+
+/* ---------- info cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.icard{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.icard h5{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.icard p{margin:0}
+.icard.what{border-top:3px solid var(--blue)}
+.icard.why{border-top:3px solid var(--greenbtn)}
+.icard.mistake{border-top:3px solid var(--red);background:#fff5f5}
+.steptitle{margin:0 0 12px;font-size:22px}
+.steptitle span{color:var(--blue)}
+
+/* ---------- bottom nav ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;z-index:60}
+.nav .btn{padding:8px 20px;font-size:14px}
+.nav .btn[disabled]{opacity:.4;cursor:not-allowed}
+.nav .hint{color:var(--muted);font-size:12px}
+
+/* ---------- final ---------- */
+.final{display:grid;grid-template-columns:1fr;max-width:760px;margin:0 auto;gap:16px;align-items:start}
+.sheet,.quiz{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.sheet h2,.quiz h2{margin:0 0 10px;font-size:18px}
+.sheet table{width:100%;border-collapse:collapse;font-size:13px}
+.sheet td{padding:7px 6px;border-top:1px solid var(--border);vertical-align:top}
+.sheet td:first-child{color:var(--muted);width:28px}
+.sheet td code{background:#0d1117;color:#e6edf3;border-radius:6px;padding:3px 8px;display:inline-block;word-break:break-all}
+.sheet .copy{margin-left:6px;background:#f6f8fa;color:var(--text);border-color:var(--border)}
+.q{border-top:1px solid var(--border);padding:12px 0}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 8px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--border);background:#fff;border-radius:8px;padding:8px 12px;margin-bottom:6px;font-size:13px}
+.opt:hover:not([disabled]){background:#f6f8fa}
+.opt.right{background:#dafbe1;border-color:var(--greenbtn)}
+.opt.wrong{background:#ffebe9;border-color:var(--red)}
+.fb{font-size:13px;margin-top:4px;min-height:20px}
+.score{margin-top:10px;padding:10px 12px;border-radius:8px;background:#ddf4ff;font-weight:600;display:none}
+
+@media (max-width:560px){.app{grid-template-columns:1fr}.side{display:none}}
+@media (max-width:900px){
+  .panels,.final{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  .wrap{padding:14px 14px 110px}
+  .files .row{grid-template-columns:1fr 70px}
+  .files .row .msg{display:none}
+  .nav .hint{display:none}
+  .gh,.term{min-height:0}
+}
+
+.welcome{border:1px solid #d9774a;border-radius:8px;padding:8px 12px;margin-bottom:12px;color:var(--termtext);font-size:13px}
+.welcome .spark{color:#d9774a}.welcome .dim{color:var(--termmuted);font-size:12px}
+.tl.act{color:var(--termtext)}.tl.act .dotc,.tl.say .dotc{color:#d9774a;margin-right:2px}
+.tl.you .copy{white-space:nowrap}
+.inputbox{border:1px solid #30363d;border-radius:8px;padding:8px 10px;margin-top:14px;color:var(--termmuted)}
+.inputbox .pr{color:#58a6ff}
+.who{font-size:12px;font-weight:600;border-radius:20px;padding:2px 10px;vertical-align:middle;margin-left:6px}
+.who.you{background:#ddf4ff;color:var(--blue)}.who.maint{background:#fbefff;color:var(--purple)}
+.say-this{display:inline-block;background:#0d1117;color:#e6edf3;border-radius:6px;padding:3px 8px;font-family:-apple-system,Segoe UI,sans-serif;font-size:13px}
+.sheet .under{color:var(--muted);font-size:11px;margin-top:2px;font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>GitHub Collaboration Guide <small>· learn the branch → PR → merge loop</small></h1>
+  <div class="progress" id="progress" role="navigation" aria-label="Steps"></div>
+  <div class="stepname" id="stepname"></div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<footer class="nav">
+  <button class="btn" id="back">← Back</button>
+  <span class="hint">Tip: use ← → arrow keys</span>
+  <button class="btn green" id="next">Next →</button>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================================================================
+   DATA — each step updates BOTH panels (gh frames + terminal lines)
+   Terminal line types: you | cmd | out | note | say
+   =================================================================== */
+var REPO = "acme-team/welcome-project";   /* TODO: replace with your real repo */
+var URL_ = "https://github.com/acme-team/welcome-project";
+var BR = "feature/your-name-change";
+
+/* Terminal line types: you (prompt to Claude, copyable) | act (what Claude is doing) | out | say (Claude's reply) | note */
+var STEPS = [
+ { n:"Open the repo and the Claude app", who:"You",
+   what:"You look at the repo on GitHub, then open the Claude desktop app and go to the Code tab.",
+   why:"main is the shared, trusted version of the project. Claude Code will do the git work for you.",
+   mistake:"Editing files straight on main. You'll work on your own branch instead (step 3).",
+   gh:[{page:"repo", hl:"branch", tip:"This says <b>main</b>. It's the official copy of the project. Everyone starts from here."}],
+   term:[
+    {t:"note",x:"Open the Claude desktop app, click the Code tab, and pick your projects folder. From here on you only talk to Claude in plain English."},
+    {t:"say",x:"Hi Jamie! What would you like to work on?"}
+   ]},
+ { n:"Clone the repo (or get the latest)", who:"You",
+   what:"Cloning downloads the project to your computer. If you already have it, ask Claude for the latest version.",
+   why:"You must start from the latest main, or your work may clash with your teammates' changes.",
+   mistake:"Forgetting to update first. You start from an old version and get conflicts later.",
+   gh:[{page:"repo", codeOpen:true, hl:"code", tip:"Click <b>Code</b> and copy the link. Paste it into your prompt to Claude."}],
+   term:[
+    {t:"you",x:"Clone "+URL_+" and open it"},
+    {t:"act",x:"Cloning acme-team/welcome-project"},
+    {t:"out",x:"<span class='g'>Done.</span> Cloned into ./welcome-project"},
+    {t:"say",x:"I've cloned the repo and I'm now working inside welcome-project."},
+    {t:"note",x:"Already cloned it? Say this instead:"},
+    {t:"you",x:"Switch to main and get the latest changes"},
+    {t:"say",x:"You're on main and it's already up to date."}
+   ]},
+ { n:"Create your own branch", who:"You",
+   what:"A branch is your own safe copy of the project to work in.",
+   why:"Your changes can't break main, and the maintainer can see exactly what you changed.",
+   mistake:"Working on main by accident. Always ask Claude \"Which branch am I on?\" before you edit.",
+   gh:[{page:"repo", branchOpen:true, hl:"branch", tip:"Branches live under this dropdown. Your new branch won't show up here until you <b>push</b> (step 7). For now it exists only on your computer."}],
+   term:[
+    {t:"you",x:"Create a new branch called "+BR+" for my work"},
+    {t:"act",x:"Creating and switching to a new branch"},
+    {t:"say",x:"Done. You're now on "+BR+"."},
+    {t:"you",x:"Which branch am I on?"},
+    {t:"say",x:"You're on "+BR+", not main. Safe to make changes."},
+    {t:"note",x:"Naming tip: feature/<your-name>-<what-you-change>"}
+   ]},
+ { n:"Make a change", who:"You",
+   what:"You describe the change in plain English and Claude edits the file. Here it adds your name to CONTRIBUTORS.md.",
+   why:"This is the actual work. Small, focused changes are easy to review and merge.",
+   mistake:"Asking for lots of unrelated changes at once. Keep each branch about one thing.",
+   gh:[{page:"repo", hl:"contrib", note:"Your edit is only on your computer. GitHub doesn't know about it yet.", tip:"CONTRIBUTORS.md is the file we're changing. GitHub still shows the <b>old</b> version."}],
+   term:[
+    {t:"you",x:"Add my name to CONTRIBUTORS.md"},
+    {t:"act",x:"Editing CONTRIBUTORS.md"},
+    {t:"out",x:"Added 1 line\n<span class='g'>+ - Jamie Lee</span>"},
+    {t:"say",x:"Done. I added \"Jamie Lee\" to the end of the contributors list."}
+   ]},
+ { n:"Check your changes", who:"You",
+   what:"You ask Claude what changed. It lists the files and the exact lines.",
+   why:"You catch accidents (wrong file, stray edits) before anyone else sees them.",
+   mistake:"Skipping the check, then saving a file you never meant to include.",
+   gh:[{page:"repo", hl:"files", note:"Still nothing on GitHub. Checking changes happens only on your computer.", tip:"GitHub's file list is unchanged. Checking only shows what's different on <b>your computer</b>."}],
+   term:[
+    {t:"you",x:"Show me what changed"},
+    {t:"act",x:"Checking changes"},
+    {t:"say",x:"1 file changed: CONTRIBUTORS.md"},
+    {t:"out",x:"  - Sam Rivera\n  - Alex Chen\n<span class='g'>+ - Jamie Lee</span>"},
+    {t:"say",x:"Only the one line you asked for. Nothing else was touched."}
+   ]},
+ { n:"Save (commit) your changes", who:"You",
+   what:"Claude saves your changes as a snapshot with a short message describing them.",
+   why:"Saved snapshots are your project's history. A clear message tells the team what changed and why.",
+   mistake:"Vague messages like \"stuff\" or \"fix\", or saving while still on main.",
+   gh:[{page:"repo", hl:"files", note:"Saved snapshots stay on your computer until you push.", tip:"Still unchanged here. A saved snapshot is <b>local</b> until you push it."}],
+   term:[
+    {t:"you",x:"Commit my changes with the message \"Add my name to contributors\""},
+    {t:"act",x:"Saving changes"},
+    {t:"out",x:"<span class='g'>✓</span> Committed on "+BR+"\n1 file changed, 1 insertion"},
+    {t:"say",x:"Saved. Your change is committed to your branch."}
+   ]},
+ { n:"Push your branch to GitHub", who:"You",
+   what:"Claude uploads your branch to GitHub. This is the last step you do.",
+   why:"Until you push, nobody can see your work. After the push, the maintainer can open the pull request.",
+   mistake:"Forgetting to push. Your work stays on your laptop and the maintainer can't see it.",
+   gh:[{page:"repo", branchOpen:true, pushed:true, hl:"newbranch", tip:"After the push, your branch appears in the dropdown. It's on GitHub now!"}],
+   term:[
+    {t:"you",x:"Push my branch to GitHub"},
+    {t:"act",x:"Uploading "+BR},
+    {t:"out",x:"<span class='g'>✓</span> New branch "+BR+" is on GitHub"},
+    {t:"say",x:"Pushed. Let the maintainer know your branch is ready. They'll take it from here."},
+    {t:"note",x:"Do not open a pull request or merge. The maintainer does that."}
+   ]},
+ { n:"Maintainer opens a pull request", who:"Maintainer",
+   what:"A pull request (PR) asks the team to review your branch and merge it into main.",
+   why:"The PR is where review happens, before changes reach main.",
+   mistake:"Merging without a description. A short note about what changed helps reviewers.",
+   gh:[
+    {page:"repo", pushed:true, banner:true, hl:"banner", tip:"GitHub noticed the push. The maintainer clicks <b>Compare &amp; pull request</b>."},
+    {page:"prnew", hl:"create", tip:"They write a <b>title</b> and <b>description</b>, then click <b>Create pull request</b>."}
+   ],
+   term:[
+    {t:"note",x:"This step is done by the maintainer on github.com."},
+    {t:"say",x:"Nothing for you to type. Your branch is pushed, so you're done until it's merged."}
+   ]},
+ { n:"Maintainer reviews the changes", who:"Maintainer",
+   what:"The maintainer reads the diff in Files changed, then comments, approves, or requests changes.",
+   why:"A second pair of eyes catches mistakes before they reach main.",
+   mistake:"Approving without opening Files changed. Always read the diff first.",
+   gh:[
+    {page:"pr", hl:"filestab", tip:"Reviewers open <b>Files changed</b> to see every line that differs."},
+    {page:"files", hl:"plus", tip:"Hover a line and click the blue <b>+</b> to comment on that exact line."},
+    {page:"files", review:true, hl:"approve", tip:"<b>Review changes</b> → <b>Approve</b> (or Comment / Request changes) → <b>Submit review</b>."}
+   ],
+   term:[
+    {t:"note",x:"The maintainer does this on GitHub. If they ask for changes, you just talk to Claude again:"},
+    {t:"you",x:"Update my change based on the review comments, then push again"},
+    {t:"say",x:"I'd update the file, commit, and push to the same branch. The pull request updates by itself."}
+   ]},
+ { n:"Maintainer merges into main", who:"Maintainer",
+   what:"Merging combines your branch into main, so your change goes live. Then the finished branch is deleted.",
+   why:"Your work is now part of the official project, and deleting old branches keeps the repo tidy.",
+   mistake:"Merging before approval. Wait for the green light.",
+   gh:[
+    {page:"pr", approved:true, hl:"merge", tip:"Approved and ready. The maintainer clicks <b>Merge pull request</b>."},
+    {page:"pr", approved:true, confirm:true, hl:"confirm", tip:"GitHub asks once more. Click <b>Confirm merge</b>."},
+    {page:"pr", merged:true, hl:"delete", tip:"Merged! Click <b>Delete branch</b> to clean up."}
+   ],
+   term:[
+    {t:"note",x:"Still the maintainer's job. You can check progress by asking:"},
+    {t:"you",x:"Has my pull request been merged yet?"},
+    {t:"say",x:"Yes. Pull request #12 \"Add my name to contributors\" was merged into main."}
+   ]},
+ { n:"Sync back to main", who:"You",
+   what:"After the merge, you ask Claude to switch back to main and download the merged result.",
+   why:"Your computer now matches GitHub, and you're ready to start the next change.",
+   mistake:"Starting your next change from an old main. Always update first.",
+   gh:[{page:"repo", merged:true, hl:"commit", tip:"main now includes your change, and your commit is the newest one."}],
+   term:[
+    {t:"you",x:"Switch back to main and get the latest changes"},
+    {t:"act",x:"Updating main"},
+    {t:"out",x:"CONTRIBUTORS.md | 1 +\n<span class='g'>Fast-forward</span>"},
+    {t:"you",x:"Delete my old branch "+BR},
+    {t:"say",x:"Done. You're on an up-to-date main. For your next change, start again at step 3."}
+   ]}
+];
+
+/* Cheat sheet: what to SAY to Claude (and what it does for you) */
+var CHEAT = [
+ ["Get the repo (first time)","Clone "+URL_+" and open it","git clone"],
+ ["Update main","Switch to main and get the latest changes","git checkout main && git pull"],
+ ["New branch","Create a new branch called "+BR+" for my work","git checkout -b"],
+ ["Where am I?","Which branch am I on?","git branch --show-current"],
+ ["Make a change","Add my name to CONTRIBUTORS.md","edits the file"],
+ ["See what changed","Show me what changed","git status + git diff"],
+ ["Save it","Commit my changes with the message \"Add my name to contributors\"","git add . + git commit"],
+ ["Send it to GitHub","Push my branch to GitHub","git push -u origin"],
+ ["Check on the PR","Has my pull request been merged yet?","(maintainer opens + merges the PR)"],
+ ["Sync after merge","Switch back to main and get the latest changes","git checkout main && git pull"]
+];
+
+
+
+/* ===================================================================
+   helpers
+   =================================================================== */
+function $(s,r){return (r||document).querySelector(s)}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function copyText(text,btn){
+  function done(){var o=btn.textContent;btn.textContent="Copied ✓";btn.classList.add("ok");setTimeout(function(){btn.textContent=o;btn.classList.remove("ok")},1400)}
+  function fallback(){var t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){btn.textContent="Press Ctrl+C"}document.body.removeChild(t)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback)}else fallback();
+}
+
+var cur=0, frame=0, FINAL=STEPS.length;
+
+/* ===================================================================
+   GitHub mockup renderers
+   =================================================================== */
+function H(id,html,cls){return '<div data-id="'+id+'"'+(cls?' class="'+cls+'"':'')+'>'+html+'</div>'}
+function nav(){return '<div class="gh-nav"><span class="logo"></span><b>GitHub</b><span class="search">Search or jump to…</span><span class="avatar"></span></div>'}
+function head(tab,prs){
+  function t(n,on,c){return '<div class="tab'+(on?' on':'')+'">'+n+(c?' <span class="count">'+c+'</span>':'')+'</div>'}
+  return '<div class="gh-head"><div class="repo-title"><span>▤</span><a>acme-team</a> / <b><a>welcome-project</a></b> <span class="badge">Public</span></div>'+
+   '<div class="tabs">'+t("Code",tab==="code")+t("Issues",false)+t("Pull requests",tab==="pr",prs)+t("Actions",false)+'</div></div>';
+}
+function repoPage(f){
+  var branchLabel = "main";
+  var menu="";
+  if(f.branchOpen){
+    menu='<div class="menu"><h4>Switch branches/tags</h4>'+
+      '<div class="it sel"><span class="chk">✓</span> main</div>'+
+      (f.pushed?'<div class="it" data-id="newbranch"><span class="chk"></span> '+BR+'</div>':'')+
+      (!f.pushed?'<div class="it muted"><span class="chk"></span> (only main so far)</div>':'')+
+      '</div>';
+  }
+  if(f.codeOpen){
+    menu='<div class="menu right"><h4>Clone</h4><div class="it">HTTPS</div><div class="url mono">'+URL_+'</div><div class="it muted">Copy this, then run <span class="mono">git clone</span></div></div>';
+  }
+  var nbranches = f.pushed?2:1;
+  var bn = f.banner?'<div class="banner"><span><b>'+BR+'</b> had recent pushes 1 minute ago</span><button class="btn green" data-id="banner">Compare &amp; pull request</button></div>':'';
+  var note = f.note?'<div class="localnote">ⓘ '+f.note+'</div>':'';
+  var commitMsg = f.merged?"Add my name to contributors (#12)":"Update README with setup steps";
+  var contribMsg = f.merged?"Add my name to contributors (#12)":"Add Sam and Alex";
+  var when = f.merged?"just now":"3 days ago";
+  return nav()+head("code",f.merged?"":"")+
+   '<div class="gh-body">'+bn+note+
+   '<div class="toolbar">'+
+     '<button class="btn" data-id="branch">⎇ '+branchLabel+' ▾</button>'+
+     '<span class="muted"><b>'+nbranches+'</b> Branch'+(nbranches>1?'es':'')+'</span>'+
+     '<span style="flex:1"></span>'+
+     '<button class="btn green" data-id="code">&lt;&gt; Code ▾</button>'+menu+
+   '</div>'+
+   '<div class="files" data-id="files">'+
+     '<div class="row head" data-id="commit"><span>👤 Jamie Lee</span><span class="msg" style="color:var(--text)">'+commitMsg+'</span><span class="when">'+when+'</span></div>'+
+     '<div class="row"><a>📁 docs</a><span class="msg">Add onboarding notes</span><span class="when">2 weeks ago</span></div>'+
+     '<div class="row"><a>📄 README.md</a><span class="msg">Update README with setup steps</span><span class="when">3 days ago</span></div>'+
+     '<div class="row" data-id="contrib"><a>📄 CONTRIBUTORS.md</a><span class="msg">'+contribMsg+'</span><span class="when">'+when+'</span></div>'+
+     '<div class="row"><a>📄 index.html</a><span class="msg">Initial commit</span><span class="when">1 month ago</span></div>'+
+   '</div>'+
+   '<div class="readme"><h3>welcome-project</h3><span class="muted">A tiny practice repo for learning the GitHub flow.</span></div>'+
+   '</div>';
+}
+function prNewPage(){
+  return nav()+head("pr","")+
+   '<div class="gh-body"><h3 style="margin:0 0 4px">Open a pull request</h3>'+
+   '<div class="muted">base: <b>main</b> ← compare: <b>'+BR+'</b> <span class="ok">✓ Able to merge</span></div>'+
+   '<div class="form"><label>Title</label><div class="input">Add my name to contributors</div>'+
+   '<label>Description</label><div class="input area">What: adds Jamie Lee to CONTRIBUTORS.md\nWhy: joining the team!</div></div>'+
+   '<div style="margin-top:12px"><button class="btn green" data-id="create">Create pull request</button></div></div>';
+}
+function prTabs(active){
+  return '<div class="tabs" style="border-bottom:1px solid var(--border);margin-bottom:10px">'+
+   '<div class="tab'+(active==="conv"?' on':'')+'">💬 Conversation <span class="count">1</span></div>'+
+   '<div class="tab">Commits <span class="count">1</span></div>'+
+   '<div class="tab'+(active==="files"?' on':'')+'" data-id="filestab">Files changed <span class="count">1</span></div></div>';
+}
+function prPage(f){
+  var st=f.merged?'<span class="state merged">⇄ Merged</span>':'<span class="state">⇄ Open</span>';
+  var review = f.approved?'<div class="mrow"><span class="ok">✓ 1 approving review</span> <span class="muted">by Sam Rivera</span></div>':'<div class="mrow"><span class="muted">Review required</span></div>';
+  var box;
+  if(f.merged){
+    box='<div class="mergebox"><div class="mrow" style="background:#fbf0ff"><b style="color:var(--purple)">Pull request successfully merged and closed</b></div>'+
+        '<div class="mrow"><span class="muted">You can safely delete this branch now.</span><button class="btn red" data-id="delete">Delete branch</button></div></div>';
+  } else if(f.confirm){
+    box='<div class="mergebox">'+review+'<div class="mrow" style="display:block"><div class="input" style="margin-bottom:8px">Merge pull request #12 from '+BR+'</div>'+
+        '<button class="btn green" data-id="confirm">Confirm merge</button> <button class="btn">Cancel</button></div></div>';
+  } else {
+    box='<div class="mergebox">'+review+'<div class="mrow"><span class="ok">✓ No conflicts with base branch</span></div>'+
+        '<div class="mrow"><button class="btn green" data-id="merge">Merge pull request ▾</button></div></div>';
+  }
+  return nav()+head("pr","1")+
+   '<div class="gh-body"><h2 class="pr-title">Add my name to contributors <b>#12</b></h2>'+
+   '<div class="prmeta">'+st+'<span><b>jamie-lee</b> wants to merge 1 commit into <b>main</b> from <b>'+BR+'</b></span></div>'+
+   prTabs("conv")+
+   '<div class="comment"><div class="ch"><b>jamie-lee</b> commented just now</div><div class="cb">What: adds Jamie Lee to CONTRIBUTORS.md<br>Why: joining the team!</div></div>'+
+   box+'</div>';
+}
+function filesPage(f){
+  var pop = f.review?'<div class="review-pop"><h4>Finish your review</h4><div class="input" style="margin-bottom:8px">Looks good. Thanks Jamie!</div>'+
+    '<div class="radio"><i></i><div><b>Comment</b><small>Feedback without approval</small></div></div>'+
+    '<div class="radio sel" data-id="approve"><i></i><div><b>Approve</b><small>Approve merging these changes</small></div></div>'+
+    '<div class="radio"><i></i><div><b>Request changes</b><small>Must be fixed before merging</small></div></div>'+
+    '<div style="margin-top:8px"><button class="btn green sm">Submit review</button></div></div>':'';
+  return nav()+head("pr","1")+
+   '<div class="gh-body"><h2 class="pr-title">Add my name to contributors <b>#12</b></h2>'+
+   prTabs("files")+
+   '<div class="toolbar"><span class="muted">Showing <b>1 changed file</b> with <b class="ok">1 addition</b></span><span style="flex:1"></span>'+
+   '<button class="btn green" data-id="reviewbtn">Review changes ▾</button>'+pop+'</div>'+
+   '<div class="diff"><div class="dh">CONTRIBUTORS.md</div>'+
+   '<div class="ln hunk"><span class="n"></span><span class="n"></span><span>@@ -1,3 +1,4 @@</span></div>'+
+   '<div class="ln"><span class="n">1</span><span class="n">1</span><span>- Sam Rivera</span></div>'+
+   '<div class="ln"><span class="n">2</span><span class="n">2</span><span>- Alex Chen</span></div>'+
+   '<div class="ln add"><span class="n"></span><span class="n">3</span><span>+- Jamie Lee</span><span class="plus" data-id="plus">+</span></div>'+
+   '</div></div>';
+}
+function renderGH(f){
+  switch(f.page){
+    case "repo": return repoPage(f);
+    case "prnew": return prNewPage(f);
+    case "pr": return prPage(f);
+    case "files": return filesPage(f);
+  }
+  return "";
+}
+
+/* ===================================================================
+   terminal
+   =================================================================== */
+function branchFor(i){ return i===0?"":(i>=2&&i<=9?BR:"main"); }
+function renderTerm(lines){
+  var out="", d=0, i=0, delay=function(){return ' style="animation-delay:'+((d++)*130)+'ms"'};
+  while(i<lines.length){
+    var l=lines[i];
+    if(l.t==="you"){
+      out+='<div class="m user"'+delay()+'><div class="bubble">'+esc(l.x)+'</div><button class="copy" data-copy="'+esc(l.x)+'">Copy prompt</button></div>';
+    } else if(l.t==="act"){
+      var body="";
+      if(lines[i+1]&&lines[i+1].t==="out"){body='<div class="tbody">'+lines[i+1].x+'</div>'; i++}
+      out+='<div class="m tool"'+delay()+'><div class="thead"><span class="tic">✓</span><b>'+esc(l.x)+'</b><span class="chev">⌄</span></div>'+body+'</div>';
+    } else if(l.t==="out"){
+      out+='<div class="m tool"'+delay()+'><div class="tbody">'+l.x+'</div></div>';
+    } else if(l.t==="note"){
+      out+='<div class="m info"'+delay()+'>ⓘ '+esc(l.x)+'</div>';
+    } else {
+      out+='<div class="m claude"'+delay()+'><span class="av">✻</span><div class="ctext">'+esc(l.x).replace(/\n/g,"<br>")+'</div></div>';
+    }
+    i++;
+  }
+  return out;
+}
+function renderApp(s){
+  var br=branchFor(cur);
+  var sess=function(t,on){return '<div class="sess'+(on?' on':'')+'">'+t+'</div>'};
+  return '<div class="term"><div class="term-bar"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i><span>Claude</span><span class="tabs2"><b>Chat</b><b>Cowork</b><b class="on">Code</b></span></div>'+
+   '<div class="app"><aside class="side"><div class="newsess">＋ New session</div><div class="sidelbl">Today</div>'+
+     sess("Add my name to contributors",true)+sess("Fix typo in README",false)+sess("Update docs links",false)+
+     '<div class="sidefoot"><span class="avatar2">J</span> Jamie Lee</div></aside>'+
+   '<div class="chat"><div class="chathead"><b>Add my name to contributors</b>'+
+     '<span class="chips"><span class="chip">📁 welcome-project</span>'+(br?'<span class="chip">⎇ '+esc(br)+'</span>':'')+'</span></div>'+
+   '<div class="thread">'+renderTerm(s.term)+'</div>'+
+   '<div class="composer"><div class="ctl">Reply to Claude…</div><div class="crow"><span class="chip">＋</span><span class="chip">✎ Ask permissions</span><span style="flex:1"></span><span class="chip">Sonnet</span><span class="send">↑</span></div></div>'+
+   '</div></div></div>';
+}
+
+/* ===================================================================
+   tooltip + highlight
+   =================================================================== */
+function applyHighlight(){
+  var gh=$("#gh"); if(!gh) return;
+  var tip=$("#tip");
+  var f=STEPS[cur].gh[frame];
+  var old=gh.querySelectorAll(".hl"); for(var i=0;i<old.length;i++) old[i].classList.remove("hl");
+  tip.classList.remove("show");
+  if(!f||!f.hl) return;
+  var el=gh.querySelector('[data-id="'+f.hl+'"]');
+  if(!el) return;
+  el.classList.add("hl");
+  tip.innerHTML=f.tip;
+  tip.style.maxWidth=Math.min(270,gh.clientWidth-16)+"px";
+  var g=gh.getBoundingClientRect(), r=el.getBoundingClientRect();
+  var tw=tip.offsetWidth, th=tip.offsetHeight;
+  var left=Math.max(8,Math.min(r.left-g.left, g.width-tw-8));
+  var below=true, top=r.bottom-g.top+12;
+  if(top+th>g.height-4){below=false; top=r.top-g.top-th-12; if(top<4){below=true; top=Math.max(4,g.height-th-8)}}
+  tip.style.left=left+"px"; tip.style.top=top+"px";
+  var cx=Math.max(12,Math.min(tw-24,(r.left+r.width/2)-g.left-left-5));
+  tip.style.setProperty("--cx",cx+"px");
+  tip.className="tip "+(below?"below":"above")+" show";
+}
+
+/* ===================================================================
+   progress + main render
+   =================================================================== */
+function renderProgress(){
+  var h="";
+  for(var i=0;i<=FINAL;i++){
+    if(i>0) h+='<div class="seg'+(i<=cur?' done':'')+'"></div>';
+    var cls=i<cur?"done":(i===cur?"cur":"");
+    var label = i===FINAL?"★":(i+1);
+    h+='<button class="dot '+cls+'" data-go="'+i+'" aria-label="'+(i===FINAL?'Cheat sheet':'Step '+(i+1))+'"'+(i===cur?' aria-current="step"':'')+'>'+(i<cur?"✓":label)+'</button>';
+  }
+  $("#progress").innerHTML=h;
+  $("#stepname").textContent = cur===FINAL ? "Final: cheat sheet" : "Step "+(cur+1)+" of "+FINAL+" · "+STEPS[cur].n;
+  var cd=$("#progress .cur"); if(cd) { var p=$("#progress"); p.scrollLeft=cd.offsetLeft-p.clientWidth/2+15; }
+}
+
+function renderStep(){
+  var s=STEPS[cur], f=s.gh[frame];
+  var multi=s.gh.length>1;
+  var html='<h2 class="steptitle"><span>Step '+(cur+1)+'.</span> '+esc(s.n)+' <span class="who '+(s.who==="You"?'you':'maint')+'">'+(s.who==="You"?'👤 You do this':'🛡 Maintainer does this')+'</span></h2>'+
+   '<div class="panels">'+
+    '<section><div class="panel-title"><span>🌐 GitHub (in your browser)</span>'+
+      (multi?'<button class="frame-btn" id="frameBtn">'+(frame<s.gh.length-1?'Next screen ▸ ('+(frame+1)+'/'+s.gh.length+')':'↺ Replay screens ('+s.gh.length+'/'+s.gh.length+')')+'</button>':'')+
+    '</div><div class="gh" id="gh"><div class="gh-inner">'+renderGH(f)+'</div><div class="tip" id="tip"></div></div></section>'+
+    '<section><div class="panel-title"><span>✻ Claude Code desktop app (just talk to it)</span></div>'+
+      renderApp(s)+'</section>'+
+   '</div>'+
+   '<div class="cards">'+
+    '<div class="icard what"><h5>What this does</h5><p>'+s.what+'</p></div>'+
+    '<div class="icard why"><h5>Why it matters</h5><p>'+s.why+'</p></div>'+
+    '<div class="icard mistake"><h5>⚠ Common mistake</h5><p>'+s.mistake+'</p></div>'+
+   '</div>';
+  $("#main").innerHTML=html;
+  var fb=$("#frameBtn");
+  if(fb) fb.addEventListener("click",function(){frame=(frame+1)%s.gh.length;renderStep()});
+  requestAnimationFrame(applyHighlight);
+}
+
+function renderFinal(){
+  var rows="";
+  CHEAT.forEach(function(c,i){rows+='<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+'<br><span class="say-this">&gt; '+esc(c[1])+'</span><button class="copy" data-copy="'+esc(c[1])+'">Copy</button><div class="under">Claude runs: '+esc(c[2])+'</div></td></tr>'});
+  $("#main").innerHTML='<h2 class="steptitle"><span>🎉</span> You finished the loop</h2>'+
+   '<div class="final"><section class="sheet"><h2>Cheat sheet: what to say to Claude</h2><table>'+rows+'</table>'+
+   '<p class="muted" style="margin:12px 0 0">The loop: <b>update → branch → change → check → commit → push</b>, then the maintainer does <b>PR → review → merge</b>, then you <b>update main</b></p></section>'+
+   '</div>';
+}
+
+function render(){
+  renderProgress();
+  if(cur===FINAL) renderFinal(); else renderStep();
+  $("#back").disabled = cur===0;
+  var nx=$("#next");
+  nx.textContent = cur===FINAL ? "Start over ↺" : (cur===FINAL-1 ? "Finish →" : "Next →");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function go(i){ cur=Math.max(0,Math.min(FINAL,i)); frame=0; render(); }
+
+/* ===================================================================
+   events
+   =================================================================== */
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.closest){
+    var c=t.closest("[data-copy]"); if(c){copyText(c.getAttribute("data-copy"),c);return}
+    var g=t.closest("[data-go]"); if(g){go(parseInt(g.getAttribute("data-go"),10));return}
+  }
+});
+$("#back").addEventListener("click",function(){go(cur-1)});
+$("#next").addEventListener("click",function(){ if(cur===FINAL) go(0); else go(cur+1) });
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight") $("#next").click();
+  if(e.key==="ArrowLeft" && cur>0) go(cur-1);
+});
+window.addEventListener("resize",function(){ if(cur<FINAL) applyHighlight() });
+
+render();
+})();
+</script>
+</body>
+</html>
